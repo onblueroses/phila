@@ -35,6 +35,8 @@ A custom QLoRA fine-tune (5 iterations, 4,780 gate-only examples) reaches 95.2% 
 | v5 | phila-ft-v5 | 94.6% | - | Already-corrected scenarios fixed |
 | v5 + prompt | phila-ft-v5 + restructured | 95.2% | - | False speaks 15 -> 4, flat rule structure |
 
+The 83.7% baseline is a reported holdout result from 41 scenarios with 3 runs each. The 86.3% result uses all 140 scenarios in a later suite. [Measurement sources](docs/details.md#measurement-sources) separates these results and the 80.8% single-round result from the 80.9% aggregate.
+
 Each fine-tune came from failure analysis of the previous version. The validation used 402 test scenarios in three independent suites. [phila in detail](docs/details.md) gives the loop, the tools, social learning, the gate history, all options and future directions. The full research log is [FINDINGS.md](FINDINGS.md).
 
 ## Setup
@@ -52,7 +54,7 @@ npm start
 
 Give your terminal Full Disk Access first (System Settings > Privacy & Security > Full Disk Access).
 
-The fine-tuned model has 95% gate accuracy. The base model has 84%. To use it, download the GGUF from [onblueroses/phila-ft-v5-GGUF](https://huggingface.co/onblueroses/phila-ft-v5-GGUF) and run `ollama create phila-ft-v5 -f Modelfile`. `research/finetune/Modelfile-v5` is the Modelfile for v5. Then set `PHILA_MODEL=phila-ft-v5`. [docs/details.md](docs/details.md#configuration-environment-variables) lists all environment variables.
+To use the fine-tuned model, download the GGUF from [onblueroses/phila-ft-v5-GGUF](https://huggingface.co/onblueroses/phila-ft-v5-GGUF) and run `ollama create phila-ft-v5 -f Modelfile`. `research/finetune/Modelfile-v5` is the Modelfile for v5. Then set `PHILA_MODEL=phila-ft-v5`. [docs/details.md](docs/details.md#configuration-environment-variables) lists all environment variables.
 
 Run the tests with `npm test`. Run the type check with `npm run typecheck`.
 

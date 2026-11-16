@@ -129,7 +129,7 @@ QLoRA on a first dataset of 755 targeted examples moved the buried-thread catego
 
 The second fine-tune (v2) added 383 examples for exactly those three failures, on top of the original 755. That made 1,138 in total. All four regression scenarios came back to 100%.
 
-But v2 had a problem. It reached only 80.9% on an independent test suite of 174 scenarios that Claude Opus generated from category definitions alone. The 11pp gap between the hand-crafted and independent suites showed that the model learned our specific test patterns, not the general skill.
+But v2 had a problem. The dual-pass v2 gate reached 80.9% across three rounds on 174 independent scenarios. Claude Opus generated these scenarios from category definitions alone. The 11pp gap between the hand-crafted and independent suites showed that the model learned our specific test patterns, not the general skill.
 
 **v3 fixed the root cause.** We rebuilt the training data from the start: 3,799 gate-only examples with a 59.3% speak ratio. The data used Opus-generated scenarios that match the distribution of the independent suite. The generalization gap disappeared.
 
@@ -153,7 +153,7 @@ But v2 had a problem. It reached only 80.9% on an independent test suite of 174 
 | False speaks | - | **4** |
 | "Already corrected" pass rate | flaky | **100%** |
 
-### Cross-suite validation (15 runs per config)
+### Cross-suite validation (15 runs per scenario per round)
 
 | Configuration | Original suite | Independent suite | Generalization gap |
 |---------------|---------------|-------------------|-------------------|
@@ -163,6 +163,17 @@ But v2 had a problem. It reached only 80.9% on an independent test suite of 174 
 | **Monolithic ft-v3** | **93.6%** | **93.3%** | **-0.3pp** |
 
 The independent suite uses 174 scenarios that Claude Opus generated from category definitions alone, with no examples from the original test set. v3 closed almost all of the generalization gap because it trained on data that matches the independent distribution.
+
+### Measurement sources
+
+The percentages above cover different measurements:
+
+- **83.7%**: [the April 2 holdout report](../FINDINGS.md#fine-tuning-deep-eval--2026-04-02) records 41 unseen scenarios with 3 runs each. This gives 123 decisions. The repository retains the report but no raw output for this measurement.
+- **86.3%**: monolithic llama3.2 made 1,813 correct decisions out of 2,100 in the [first original-suite round](../overnight-results/original-monolithic-llama3-2-15runs.json). It covers all 140 scenarios with 15 runs each, including training scenarios.
+- **80.8%**: dual-pass phila-ft-v2 made 2,109 correct decisions out of 2,610 in the [first independent-suite round](../overnight-results/20260404-2058/independent-dual-phila-ft-v2-15runs.json).
+- **80.9%**: combine that round with [round 2](../overnight-results/20260404-2058/independent-dual-phila-ft-v2-r2.json) and [round 3](../overnight-results/20260404-2058/independent-dual-phila-ft-v2-r3.json). They record 2,106 and 2,121 correct decisions. The total is 6,336 out of 7,830 across 174 scenarios with 15 runs per round.
+
+For the same three rounds, dual-pass v2 records 5,788 correct decisions out of 6,300 on the original suite: **91.9%**. The difference is **11.0 percentage points**. The [retained directory](../overnight-results/20260404-2058/) contains each round. Top-level copies of round 1 and round 2 duplicate those files and do not add evaluations.
 
 ### What I learned
 
@@ -174,7 +185,7 @@ A simpler prompt made things worse. Smaller models need more structure, not less
 
 **Decomposition does not work at 3B.** I tried to split the monolithic gate into stages: a fast classifier ("is this social or does it need attention?") and then a specialized handler. I benchmarked three iterations. The classifier at numPredict=4 collapsed to 26% recall, because it chose "social" when uncertain. A binary filter with the full monolithic prompt as fallback got to 78% accuracy, but it still lost 16pp against the monolithic gate. At 3B scale, classification and reasoning are coupled in one pass. Separate stages break the connection that the small model relies on.
 
-**Your test suite is lying to you.** The 91.9% accuracy on our hand-crafted test scenarios dropped to 80.8% on an independent suite of 174 scenarios. A different model generated that suite from category definitions alone. That is an 11pp gap. The hand-crafted scenarios were easier because they came from the same distribution as the gate prompt and the fine-tuning data. Cross-suite validation should be standard for any agent eval. Single-source test sets overstate real-world performance.
+**Your test suite is lying to you.** Across three rounds, dual-pass v2 scored 91.9% on our hand-crafted scenarios. It scored 80.9% on an independent suite of 174 scenarios. A different model generated that suite from category definitions alone. That is an 11pp gap. The hand-crafted scenarios were easier because they came from the same distribution as the gate prompt and the fine-tuning data. Cross-suite validation should be standard for any agent eval. Single-source test sets overstate real-world performance.
 
 **Small models need examples, not descriptions.** Abstract instructions ("correct wrong facts") fail. Concrete worked examples in the system prompt make 3B models work. We tested 5 layers (3 to 11 examples), and 7 is the best count. Below 7, false speaks are high. Above 7, the model is too silent.
 
